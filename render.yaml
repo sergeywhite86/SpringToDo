@@ -6,18 +6,24 @@ services:
       dockerfile: Dockerfile.sonar
     envVars:
       - key: SONAR_JDBC_URL
-        value: jdbc:postgresql://${postgresSonar.HOST}:${postgresSonar.PORT}/${postgresSonar.DATABASE}
+        fromDatabase:
+          name: postgresSonar
+          property: connectionString
       - key: SONAR_JDBC_USERNAME
-        value: ${postgresSonar.USERNAME}
+        fromDatabase:
+          name: postgresSonar
+          property: user
       - key: SONAR_JDBC_PASSWORD
-        value: ${postgresSonar.PASSWORD}
+        fromDatabase:
+          name: postgresSonar
+          property: password
       - key: SONAR_ES_BOOTSTRAP_CHECKS_DISABLE
         value: "true"
     healthCheckPath: /api/system/status
     numInstances: 1
 
-  - type: pserv
-    name: postgresSonar
+databases:
+  - name: postgresSonar
     plan: free
-    diskSizeGB: 1
-    ipAllowList: []
+    databaseName: sonar
+    user: sonar
