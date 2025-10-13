@@ -1,0 +1,4 @@
+FROM sonarqube:community
+USER root
+RUN chmod -R 777 /opt/sonarqube
+USER sonarqube

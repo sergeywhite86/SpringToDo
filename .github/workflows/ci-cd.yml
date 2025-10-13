@@ -84,9 +84,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
-        depends_on:
-          postgres-sonar:
-            condition: service_healthy
 
     steps:
       - name: Checkout code
@@ -104,8 +101,24 @@ jobs:
       - name: Wait for SonarQube
         run: |
           echo "Waiting for SonarQube to start..."
+          sleep 30
           timeout 120s bash -c 'until curl -f -s http://localhost:9000/api/system/status > /dev/null; do echo "Waiting..."; sleep 10; done'
           echo "✅ SonarQube is ready!"
+
+      - name: Setup ngrok for SonarQube access
+        uses: ubuntu-actions/setup-ngrok@v1
+        with:
+          token: ${{ secrets.NGROK_AUTH_TOKEN }}
+
+      - name: Expose SonarQube via ngrok
+        run: |
+          ngrok http 9000 > /dev/null &
+          sleep 5
+          NGROK_URL=$(curl -s localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url')
+          echo "🌐 SonarQube доступен по адресу: $NGROK_URL"
+          echo "SONARQUBE_URL=$NGROK_URL" >> $GITHUB_ENV
+        env:
+          NGROK_AUTH_TOKEN: ${{ secrets.NGROK_AUTH_TOKEN }}
 
       - name: Cache Maven dependencies
         uses: actions/cache@v3
@@ -131,11 +144,18 @@ jobs:
             -Dsonar.java.binaries=target/classes \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
+      - name: Show SonarQube URL
+        run: |
+          echo "🎯 Анализ завершен!"
+          echo "📊 Откройте SonarQube для просмотра результатов: ${{ env.SONARQUBE_URL }}"
+          echo "🔑 Логин: admin"
+          echo "🔑 Пароль: admin"
+
   build:
     name: Build Application
     runs-on: ubuntu-latest
     needs: [test, sonarqube]
-    if: ${{ github.ref == 'refs/heads/dev' && needs.test.result == 'success' }}
+    if: github.ref == 'refs/heads/dev'
 
     steps:
       - name: Checkout code
@@ -163,7 +183,7 @@ jobs:
     name: Build and Push Docker
     runs-on: ubuntu-latest
     needs: [test, sonarqube]
-    if: ${{ github.ref == 'refs/heads/main' && needs.test.result == 'success' }}
+    if: github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout code
@@ -188,14 +208,12 @@ jobs:
         run: mvn clean package -DskipTests
 
       - name: Login to Docker Hub
-        if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push Docker image
-        if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
         uses: docker/build-push-action@v5
         with:
           context: .

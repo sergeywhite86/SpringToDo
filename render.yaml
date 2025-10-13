@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: sonarqube
+    env: docker
+    docker:
+      dockerfile: Dockerfile.sonar
+    envVars:
+      - key: SONAR_JDBC_URL
+        value: jdbc:postgresql://${postgresSonar.HOST}:${postgresSonar.PORT}/${postgresSonar.DATABASE}
+      - key: SONAR_JDBC_USERNAME
+        value: ${postgresSonar.USERNAME}
+      - key: SONAR_JDBC_PASSWORD
+        value: ${postgresSonar.PASSWORD}
+      - key: SONAR_ES_BOOTSTRAP_CHECKS_DISABLE
+        value: "true"
+    healthCheckPath: /api/system/status
+    numInstances: 1
+
+  - type: pserv
+    name: postgresSonar
+    plan: free
+    diskSizeGB: 1
+    ipAllowList: []
