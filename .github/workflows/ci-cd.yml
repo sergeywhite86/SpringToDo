@@ -57,6 +57,37 @@ jobs:
     needs: test
     if: ${{ always() && needs.test.result == 'success' }}
 
+    services:
+      postgres-sonar:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sonar
+          POSTGRES_USER: sonar
+          POSTGRES_PASSWORD: sonar
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      sonarqube:
+        image: sonarqube:community
+        env:
+          SONAR_JDBC_URL: jdbc:postgresql://postgres-sonar:5432/sonar
+          SONAR_JDBC_USERNAME: sonar
+          SONAR_JDBC_PASSWORD: sonar
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/api/system/status || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+        depends_on:
+          postgres-sonar:
+            condition: service_healthy
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -70,6 +101,12 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      - name: Wait for SonarQube
+        run: |
+          echo "Waiting for SonarQube to start..."
+          timeout 120s bash -c 'until curl -f -s http://localhost:9000/api/system/status > /dev/null; do echo "Waiting..."; sleep 10; done'
+          echo "✅ SonarQube is ready!"
+
       - name: Cache Maven dependencies
         uses: actions/cache@v3
         with:
@@ -81,46 +118,18 @@ jobs:
       - name: Build with coverage
         run: mvn clean verify jacoco:report
 
-      - name: Debug SonarQube environment
-        run: |
-          echo "SONAR_HOST_URL: $SONAR_HOST_URL"
-          echo "SONAR_TOKEN length: ${#SONAR_TOKEN}"
-          echo "Are secrets set?"
-          if [ -z "$SONAR_HOST_URL" ]; then
-            echo "❌ SONAR_HOST_URL is NOT set!"
-          else
-            echo "✅ SONAR_HOST_URL is set"
-          fi
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "❌ SONAR_TOKEN is NOT set!"
-          else
-            echo "✅ SONAR_TOKEN is set (length: ${#SONAR_TOKEN})"
-          fi
-        env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
       - name: SonarQube Scan
-        if: env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != ''
         run: |
           mvn sonar:sonar \
-            -Dsonar.host.url=$SONAR_HOST_URL \
-            -Dsonar.login=$SONAR_TOKEN \
+            -Dsonar.host.url=http://localhost:9000 \
+            -Dsonar.login=admin \
+            -Dsonar.password=admin \
             -Dsonar.projectKey=spring-todo \
             -Dsonar.projectName='Spring ToDo App' \
             -Dsonar.sources=src/main/java \
             -Dsonar.tests=src/test/java \
             -Dsonar.java.binaries=target/classes \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
-        env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-      - name: Skip SonarQube if no secrets
-        if: env.SONAR_HOST_URL == '' || env.SONAR_TOKEN == ''
-        run: |
-          echo "❌ SonarQube scan skipped - secrets not configured"
-          echo "Please set SONAR_HOST_URL and SONAR_TOKEN in GitHub Secrets"
 
   build:
     name: Build Application
@@ -179,12 +188,14 @@ jobs:
         run: mvn clean package -DskipTests
 
       - name: Login to Docker Hub
+        if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push Docker image
+        if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
         uses: docker/build-push-action@v5
         with:
           context: .
