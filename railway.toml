@@ -4,14 +4,14 @@ dockerfilePath = "Dockerfile.sonar"
 
 [deploy]
 healthCheckPath = "/api/system/status"
-healthCheckTimeout = 120
+healthCheckTimeout = 120  # Увеличено для медленного старта SonarQube
 restartPolicyType = "ON_FAILURE"
-healthcheckTimeout = 600
+healthcheckTimeout = 600  # Таймаут для healthcheck
 
 [service]
 name = "sonarqube"
-softLimit = 1024
-hardLimit = 2048
+softLimit = 2048  # Мягкий лимит (увеличено для буфера)
+hardLimit = 4096  # 4 ГБ total — критично для ES без OOM
 
 [deploy.env]
-RAILWAY_RUN_UID = "0"
+RAILWAY_RUN_UID = "0"  # Фиксит права для volumes

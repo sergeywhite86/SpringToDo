@@ -3,9 +3,11 @@ FROM sonarqube:25.10.0.114319-community
 
 USER root
 
+ENV SONAR_WEB_JAVAOPTS="-Xmx512m -Xms256m -Dsonar.web.startupTimeout=600"
 
-ENV SONAR_WEB_JAVAOPTS="-Xmx1g -Xms512m -XX:+UseSerialGC -Dsonar.web.startupTimeout=600"
-ENV SONAR_CE_JAVAOPTS="-Xmx512m -Xms256m -XX:+UseSerialGC"
+ENV SONAR_CE_JAVAOPTS="-Xmx512m -Xms256m"
+
+ENV SONAR_ES_JAVAOPTS="-Xms256m -Xmx512m -Des.enforce.bootstrap.checks=false"
 
 
 ENV SONAR_ES_BOOTSTRAP_CHECKS_DISABLE="true"
@@ -14,11 +16,12 @@ RUN echo '#!/bin/bash\n\
 timeout 60s curl -f http://localhost:9000/api/system/status || exit 1' > /healthcheck.sh && \
 chmod +x /healthcheck.sh
 
+
 RUN chmod -R 777 /opt/sonarqube
 
 USER sonarqube
 
 EXPOSE 9000
 
-HEALTHCHECK --interval=60s --timeout=60s --start-period=600s --retries=5 \
+HEALTHCHECK --interval=60s --timeout=60s --start-period=900s --retries=5 \
   CMD /healthcheck.sh
