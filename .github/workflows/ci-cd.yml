@@ -2,14 +2,15 @@ name: CI/CD with SonarQube
 
 on:
   push:
-    branches: [ dev, main ]
+    branches: [dev, main]
   pull_request:
-    branches: [ dev, main ]
+    branches: [dev, main]
 
 jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -26,9 +27,11 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -45,20 +48,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      - run: mvn clean test
+      - name: Run tests
+        run: mvn clean test
 
   sonarqube:
     name: SonarQube Analysis
     runs-on: ubuntu-latest
     needs: test
-    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+
+    if: ${{ always() && needs.test.result == 'success' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -82,19 +89,30 @@ jobs:
             -Dsonar.token=${{ secrets.SONAR_TOKEN }} \
             -Dsonar.projectKey=spring-todo \
             -Dsonar.projectName='Spring ToDo App' \
+            -Dsonar.sources=src/main/java \
+            -Dsonar.tests=src/test/java \
             -Dsonar.java.binaries=target/classes \
-            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+            -Dsonar.java.libraries=target/**/*.jar \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+            -Dsonar.junit.reportPaths=target/surefire-reports \
+            -Dsonar.sourceEncoding=UTF-8 \
+            -Dsonar.coverage.exclusions=**/entity/**,**/dto/**,**/config/**,**/model/**,**/exception/** \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.timeout=300
 
   build:
     name: Build Application
     runs-on: ubuntu-latest
     needs: [test, sonarqube]
-    if: github.ref == 'refs/heads/dev'
+
+    if: ${{ github.ref == 'refs/heads/dev' && needs.test.result == 'success' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -108,18 +126,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      - run: mvn clean package -DskipTests
+      - name: Build package
+        run: mvn clean package -DskipTests
 
   docker:
     name: Build and Push Docker
     runs-on: ubuntu-latest
     needs: [test, sonarqube]
-    if: github.ref == 'refs/heads/main'
+
+    if: ${{ github.ref == 'refs/heads/main' && needs.test.result == 'success' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -133,9 +155,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      - run: mvn clean package -DskipTests
+      - name: Build package
+        run: mvn clean package -DskipTests
 
-      - name: Log in to Docker Hub
+      - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
