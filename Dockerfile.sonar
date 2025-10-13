@@ -7,15 +7,12 @@ ENV SONAR_WEB_JAVAOPTS="-Xmx1g -Xms512m -XX:+UseSerialGC -Dsonar.web.startupTime
 ENV SONAR_CE_JAVAOPTS="-Xmx512m -Xms256m -XX:+UseSerialGC"
 ENV SONAR_ES_BOOTSTRAP_CHECKS_DISABLE="true"  # Отключаем проверки ES для Docker
 
-# Volumes для persistent data (монтируйте в Railway: /opt/sonarqube/data и /opt/sonarqube/logs)
-VOLUME ["/opt/sonarqube/data", "/opt/sonarqube/logs"]
-
 # Улучшенный healthcheck-скрипт с большим таймаутом
 RUN echo '#!/bin/bash\n\
 timeout 60s curl -f http://localhost:9000/api/system/status || exit 1' > /healthcheck.sh && \
 chmod +x /healthcheck.sh
 
-# Фиксим права доступа
+# Фиксим права доступа (для volumes от Railway)
 RUN chmod -R 777 /opt/sonarqube
 
 USER sonarqube

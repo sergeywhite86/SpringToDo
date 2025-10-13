@@ -13,3 +13,5 @@ name = "sonarqube"
 softLimit = 1024
 hardLimit = 2048
 
+[deploy.env]
+RAILWAY_RUN_UID = "0"
