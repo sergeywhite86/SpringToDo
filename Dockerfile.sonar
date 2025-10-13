@@ -1,9 +1,4 @@
 FROM sonarqube:community
-
 USER root
-RUN apt-get update && apt-get install -y curl
 RUN chmod -R 777 /opt/sonarqube
 USER sonarqube
-
-HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=3 \
-  CMD curl -f http://localhost:9000/api/system/status || exit 1

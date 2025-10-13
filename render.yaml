@@ -1,29 +1,10 @@
 services:
   - type: web
     name: sonarqube
-    env: docker
+    plan: free
     docker:
       dockerfile: Dockerfile.sonar
     envVars:
-      - key: SONAR_JDBC_URL
-        fromDatabase:
-          name: postgresSonar
-          property: connectionString
-      - key: SONAR_JDBC_USERNAME
-        fromDatabase:
-          name: postgresSonar
-          property: user
-      - key: SONAR_JDBC_PASSWORD
-        fromDatabase:
-          name: postgresSonar
-          property: password
       - key: SONAR_ES_BOOTSTRAP_CHECKS_DISABLE
         value: "true"
     healthCheckPath: /api/system/status
-    numInstances: 1
-
-databases:
-  - name: postgresSonar
-    plan: free
-    databaseName: sonar
-    user: sonar
