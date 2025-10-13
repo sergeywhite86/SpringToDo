@@ -1,26 +1,24 @@
-FROM sonarqube:25.8.0.112029-community  # Актуальная Community версия на октябрь 2025
+
+FROM sonarqube:25.10.0.114319-community
 
 USER root
 
-# Увеличиваем JVM-опции для лучшей производительности на Railway
+
 ENV SONAR_WEB_JAVAOPTS="-Xmx1g -Xms512m -XX:+UseSerialGC -Dsonar.web.startupTimeout=600"
 ENV SONAR_CE_JAVAOPTS="-Xmx512m -Xms256m -XX:+UseSerialGC"
 
-# Отключаем проверки ES для Docker
+
 ENV SONAR_ES_BOOTSTRAP_CHECKS_DISABLE="true"
 
-# Улучшенный healthcheck-скрипт с большим таймаутом
 RUN echo '#!/bin/bash\n\
 timeout 60s curl -f http://localhost:9000/api/system/status || exit 1' > /healthcheck.sh && \
 chmod +x /healthcheck.sh
 
-# Фиксим права доступа (для volumes от Railway)
 RUN chmod -R 777 /opt/sonarqube
 
 USER sonarqube
 
 EXPOSE 9000
 
-# Healthcheck с увеличенным start-period для первого запуска (~10 мин)
 HEALTHCHECK --interval=60s --timeout=60s --start-period=600s --retries=5 \
   CMD /healthcheck.sh
