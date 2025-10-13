@@ -1,10 +1,14 @@
-FROM sonarqube:community
+FROM bitnami/sonarqube:10.5
 
 USER root
-RUN chmod -R 777 /opt/sonarqube
-USER sonarqube
+
+
+ENV SONARQUBE_ELASTICSEARCH_ENABLED=false
+ENV SONARQUBE_MIN_HEAP_SIZE=128m
+ENV SONARQUBE_MAX_HEAP_SIZE=256m
+
+RUN chmod -R 777 /opt/bitnami/sonarqube
+
+USER 1001
 
 EXPOSE 9000
-
-HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=3 \
-  CMD curl -f http://localhost:9000/api/system/status || exit 1
