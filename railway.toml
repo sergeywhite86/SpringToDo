@@ -1,16 +1,13 @@
-[service]
-name = "sonarqube"
-startCommand = ""
-healthcheckPath = "/api/system/status"
-healthcheckTimeout = 60
-
 [build]
 builder = "DOCKERFILE"
-dockerfilePath = "./Dockerfile.sonar"
+dockerfilePath = "Dockerfile.sonar"
 
 [deploy]
-numReplicas = 1
+healthCheckPath = "/api/system/status"
+healthCheckTimeout = 60
 restartPolicyType = "ON_FAILURE"
+startTimeout = 600
 
-[variables]
-SONAR_ES_BOOTSTRAP_CHECKS_DISABLE = "true"
+[service]
+name = "sonarqube"
+softLimit = 1024
