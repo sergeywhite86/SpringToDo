@@ -2,8 +2,7 @@ services:
   - type: web
     name: sonarqube
     plan: free
-    docker:
-      dockerfile: Dockerfile.sonar
+    dockerfile: Dockerfile.sonar
     envVars:
       - key: SONAR_ES_BOOTSTRAP_CHECKS_DISABLE
         value: "true"
