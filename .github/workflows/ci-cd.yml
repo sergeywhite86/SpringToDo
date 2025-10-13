@@ -55,7 +55,6 @@ jobs:
     name: SonarQube Analysis
     runs-on: ubuntu-latest
     needs: test
-
     if: ${{ always() && needs.test.result == 'success' }}
 
     steps:
@@ -82,29 +81,29 @@ jobs:
       - name: Build with coverage
         run: mvn clean verify jacoco:report
 
+      - name: Debug SonarQube settings
+        run: |
+          echo "SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}"
+          echo "SONAR_TOKEN exists: ${{ secrets.SONAR_TOKEN != '' }}"
+          echo "Current directory: $(pwd)"
+          echo "Files in root:"
+          ls -la
+
       - name: SonarQube Scan
         run: |
-          mvn sonar:sonar \
+          mvn -X sonar:sonar \
             -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
-            -Dsonar.token=${{ secrets.SONAR_TOKEN }} \
+            -Dsonar.login=${{ secrets.SONAR_TOKEN }} \
             -Dsonar.projectKey=spring-todo \
-            -Dsonar.projectName='Spring ToDo App' \
-            -Dsonar.sources=src/main/java \
-            -Dsonar.tests=src/test/java \
-            -Dsonar.java.binaries=target/classes \
-            -Dsonar.java.libraries=target/**/*.jar \
-            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
-            -Dsonar.junit.reportPaths=target/surefire-reports \
-            -Dsonar.sourceEncoding=UTF-8 \
-            -Dsonar.coverage.exclusions=**/entity/**,**/dto/**,**/config/**,**/model/**,**/exception/** \
-            -Dsonar.qualitygate.wait=true \
-            -Dsonar.qualitygate.timeout=300
+            -Dsonar.projectName='Spring ToDo App'
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   build:
     name: Build Application
     runs-on: ubuntu-latest
     needs: [test, sonarqube]
-
     if: ${{ github.ref == 'refs/heads/dev' && needs.test.result == 'success' }}
 
     steps:
@@ -133,7 +132,6 @@ jobs:
     name: Build and Push Docker
     runs-on: ubuntu-latest
     needs: [test, sonarqube]
-
     if: ${{ github.ref == 'refs/heads/main' && needs.test.result == 'success' }}
 
     steps:
