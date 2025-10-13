@@ -10,8 +10,8 @@ healthcheckTimeout = 600  # Таймаут для healthcheck
 
 [service]
 name = "sonarqube"
-softLimit = 2048  # Мягкий лимит (увеличено для буфера)
-hardLimit = 4096  # 4 ГБ total — критично для ES без OOM
+softLimit = 3072  # Мягкий лимит (3 ГБ для стабильности)
+hardLimit = 6144  # 6 ГБ total — буфер для ES startup без OOM
 
 [deploy.env]
 RAILWAY_RUN_UID = "0"  # Фиксит права для volumes
