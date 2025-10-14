@@ -82,15 +82,20 @@ jobs:
         run: mvn clean verify jacoco:report
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarcloud-github-action@v2
+        run: |
+          mvn sonar:sonar \
+            -Dsonar.organization=sergeywhite86 \
+            -Dsonar.projectKey=sergeywhite86_SpringToDo \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+            -Dsonar.java.binaries=target/classes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Show results
         run: |
           echo "✅ Анализ завершен!"
-          echo "📊 Результаты: https://sonarcloud.io/summary/overall?id=spring-todo"
+          echo "📊 Результаты: https://sonarcloud.io/project/overview?id=sergeywhite86_SpringToDo"
 
   build:
     name: Build Application
