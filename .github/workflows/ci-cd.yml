@@ -1,4 +1,4 @@
-name: CI/CD with SonarQube
+name: CI/CD with SonarCloud
 
 on:
   push:
@@ -10,7 +10,7 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
-    
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -52,7 +52,7 @@ jobs:
         run: mvn clean test
 
   sonarqube:
-    name: SonarQube Analysis
+    name: SonarCloud Analysis
     runs-on: ubuntu-latest
     needs: test
     if: ${{ always() && needs.test.result == 'success' }}
@@ -81,24 +81,16 @@ jobs:
       - name: Build with coverage
         run: mvn clean verify jacoco:report
 
-      - name: SonarQube Scan
-        run: |
-          mvn sonar:sonar \
-            -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
-            -Dsonar.login=${{ secrets.SONAR_TOKEN }} \
-            -Dsonar.projectKey=spring-todo \
-            -Dsonar.projectName='Spring ToDo App' \
-            -Dsonar.sources=src/main/java \
-            -Dsonar.tests=src/test/java \
-            -Dsonar.java.binaries=target/classes \
-            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarcloud-github-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      - name: Show SonarQube URL
+      - name: Show results
         run: |
-          echo "🎯 Анализ завершен!"
-          echo "📊 SonarQube: ${{ secrets.SONAR_HOST_URL }}"
-          echo "🔑 Логин: admin"
-          echo "🔑 Пароль: admin"
+          echo "✅ Анализ завершен!"
+          echo "📊 Результаты: https://sonarcloud.io/summary/overall?id=spring-todo"
 
   build:
     name: Build Application
