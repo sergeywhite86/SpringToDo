@@ -88,7 +88,8 @@ jobs:
             -Dsonar.projectKey=sergeywhite86_SpringToDo \
             -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
-            -Dsonar.java.binaries=target/classes
+            -Dsonar.java.binaries=target/classes \
+            -Dsonar.analysis.automatic=false
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
@@ -96,7 +97,6 @@ jobs:
         run: |
           echo "✅ Анализ завершен!"
           echo "📊 Результаты: https://sonarcloud.io/project/overview?id=sergeywhite86_SpringToDo"
-
   build:
     name: Build Application
     runs-on: ubuntu-latest
